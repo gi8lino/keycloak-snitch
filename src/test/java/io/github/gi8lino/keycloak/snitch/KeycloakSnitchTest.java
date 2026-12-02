@@ -280,6 +280,54 @@ class KeycloakSnitchTest {
     }
 
     @Test
+    void stalledResponseBodyDoesNotBlockNextDelivery() throws Exception {
+        var started = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        var received = new LinkedBlockingQueue<String>();
+        var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        var handlers = Executors.newCachedThreadPool();
+        server.setExecutor(handlers);
+        server.createContext("/", exchange -> {
+            try (exchange) {
+                String id = JsonSerialization.mapper.readTree(exchange.getRequestBody()).get("id").asText();
+                if (id.equals("stalled")) {
+                    exchange.sendResponseHeaders(200, 0);
+                    exchange.getResponseBody().write('x');
+                    exchange.getResponseBody().flush();
+                    started.countDown();
+                    try {
+                        release.await(10, TimeUnit.SECONDS);
+                    } catch (InterruptedException interrupted) {
+                        Thread.currentThread().interrupt();
+                    }
+                } else {
+                    received.add(id);
+                    exchange.sendResponseHeaders(204, -1);
+                }
+            }
+        });
+        server.start();
+
+        try (var delivery = new Delivery(
+                URI.create("http://127.0.0.1:" + server.getAddress().getPort()),
+                "secret",
+                Duration.ofSeconds(1),
+                Duration.ofMillis(750),
+                2
+        )) {
+            delivery.offer(payload("stalled"));
+            assertTrue(started.await(3, TimeUnit.SECONDS));
+            delivery.offer(payload("next"));
+            assertEquals("next", received.poll(3, TimeUnit.SECONDS));
+            assertTrue(delivery.statistics().contains("failed=1"));
+        } finally {
+            release.countDown();
+            server.stop(0);
+            handlers.shutdownNow();
+        }
+    }
+
+    @Test
     void shutdownDrainsQueuedEvents() throws Exception {
         var started = new CountDownLatch(1);
         var release = new CountDownLatch(1);

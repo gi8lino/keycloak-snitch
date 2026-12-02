@@ -111,7 +111,17 @@ final class Delivery implements AutoCloseable {
                     .POST(HttpRequest.BodyPublishers.ofByteArray(body))
                     .build();
 
-            HttpResponse<Void> response = client.send(request, HttpResponse.BodyHandlers.discarding());
+            // The JDK request timeout does not cover a stalled response body.
+            var pending = client.sendAsync(request, HttpResponse.BodyHandlers.discarding());
+            HttpResponse<Void> response;
+            try {
+                response = pending.get(timeout.toMillis(), TimeUnit.MILLISECONDS);
+            } finally {
+                // Cancel the underlying exchange on timeout or worker shutdown.
+                if (!pending.isDone()) {
+                    pending.cancel(true);
+                }
+            }
             int status = response.statusCode();
             if (status < HTTP_SUCCESS_MIN || status > HTTP_SUCCESS_MAX) {
                 failed.increment();

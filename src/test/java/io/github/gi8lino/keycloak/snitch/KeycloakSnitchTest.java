@@ -35,20 +35,35 @@ import org.keycloak.models.KeycloakTransactionManager;
 import org.keycloak.util.JsonSerialization;
 
 class KeycloakSnitchTest {
+    /** Fixed event time used to verify snapshot serialization. */
     private static final long SNAPSHOT_EVENT_TIME_MS = 123;
+    /** Expected number of fields in the minimal event payload. */
     private static final int EXPECTED_PAYLOAD_FIELDS = 6;
+    /** Requests an available port from the operating system. */
     private static final int AUTO_ASSIGNED_PORT = 0;
+    /** Uses the HTTP server default connection backlog. */
     private static final int DEFAULT_HTTP_BACKLOG = 0;
+    /** Stops the test server without a grace period. */
     private static final int IMMEDIATE_SHUTDOWN_DELAY_SECONDS = 0;
+    /** Sends a response without a body. */
     private static final long NO_RESPONSE_BODY = -1;
+    /** Simulates a receiver failure. */
     private static final int HTTP_FAILURE_STATUS = 500;
+    /** Acknowledges a delivery without response content. */
     private static final int HTTP_SUCCESS_STATUS = 204;
+    /** Keeps the receiver blocked beyond the request timeout. */
     private static final long SLOW_HANDLER_WAIT_SECONDS = 10;
+    /** Limits connection establishment in delivery tests. */
     private static final long DELIVERY_CONNECT_TIMEOUT_SECONDS = 1;
+    /** Bounds each test delivery request. */
     private static final long DELIVERY_REQUEST_TIMEOUT_MS = 750;
+    /** Allows saturation with one queued event. */
     private static final int DELIVERY_QUEUE_CAPACITY = 1;
+    /** Bounds waits for asynchronous delivery. */
     private static final long EVENT_WAIT_SECONDS = 3;
+    /** Checks that no additional event is delivered. */
     private static final long NO_EXTRA_EVENT_WAIT_MS = 100;
+    /** Allows shutdown effects to become observable. */
     private static final long SHUTDOWN_OBSERVATION_MS = 150;
 
     @Test

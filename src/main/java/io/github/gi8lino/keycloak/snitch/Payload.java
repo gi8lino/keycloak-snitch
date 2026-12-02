@@ -35,8 +35,11 @@ record Payload(
         }
     }
 
+    /** Identifies the event producer independently of its schema version. */
     private static final String SOURCE = "keycloak";
+    /** Selects the user-event envelope variant. */
     private static final String KIND_USER = "user";
+    /** Selects the administrative-event envelope variant. */
     private static final String KIND_ADMIN = "admin";
 
     /** Checks that exactly one category matches the payload. */
@@ -132,23 +135,39 @@ record Payload(
             if (auth == null) {
                 return null;
             }
-            return new Actor(auth.getRealmId(), auth.getClientId(), auth.getUserId(), auth.getIpAddress());
+            return new Actor(
+                    auth.getRealmId(),
+                    auth.getClientId(),
+                    auth.getUserId(),
+                    auth.getIpAddress()
+            );
         }
     }
 
     /** Copies a user event while its Keycloak session is active. */
     static Payload from(Event event) {
-        return new Payload( SCHEMA_VERSION, eventId(event.getId()),
-                SOURCE, KIND_USER,
-                Instant.ofEpochMilli(event.getTime()).toString(), UserEvent.from(event), null);
+        return new Payload(
+                SCHEMA_VERSION,
+                eventId(event.getId()),
+                SOURCE,
+                KIND_USER,
+                Instant.ofEpochMilli(event.getTime()).toString(),
+                UserEvent.from(event),
+                null
+        );
     }
 
     /** Copies an administrative event while its Keycloak session is active. */
     static Payload from(AdminEvent event) {
-        return new Payload(SCHEMA_VERSION, eventId(event.getId()),
+        return new Payload(
+                SCHEMA_VERSION,
+                eventId(event.getId()),
                 SOURCE,
                 KIND_ADMIN,
-                Instant.ofEpochMilli(event.getTime()).toString(), null, AdministrativeEvent.from(event));
+                Instant.ofEpochMilli(event.getTime()).toString(),
+                null,
+                AdministrativeEvent.from(event)
+        );
     }
 
     /** Preserves native IDs and generates an ID when missing. */

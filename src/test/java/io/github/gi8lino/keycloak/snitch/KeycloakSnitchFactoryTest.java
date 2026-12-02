@@ -14,6 +14,7 @@ import org.keycloak.Config;
 import org.keycloak.events.EventType;
 
 class KeycloakSnitchFactoryTest {
+    /** Minimal valid configuration shared by factory validation tests. */
     private static final Map<String, String> VALID_SETTINGS = Map.of(
             "webhook-url", "https://warden.example.com/events",
             "webhook-secret", "test-secret"

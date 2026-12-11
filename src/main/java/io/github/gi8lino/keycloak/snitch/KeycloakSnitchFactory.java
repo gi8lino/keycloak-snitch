@@ -125,7 +125,7 @@ public final class KeycloakSnitchFactory implements EventListenerProviderFactory
         return endpoint.getHost() != null
                 && endpoint.getUserInfo() == null
                 && endpoint.getFragment() == null
-                && Set.of("http", "https").contains(endpoint.getScheme());
+                && ("http".equalsIgnoreCase(endpoint.getScheme()) || "https".equalsIgnoreCase(endpoint.getScheme()));
     }
 
     /** Reads a positive integer setting, using its fallback when omitted. */

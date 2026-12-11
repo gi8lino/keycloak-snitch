@@ -10,9 +10,11 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.HexFormat;
 import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.LongAdder;
 import javax.crypto.Mac;
@@ -111,18 +113,7 @@ final class Delivery implements AutoCloseable {
                     .POST(HttpRequest.BodyPublishers.ofByteArray(body))
                     .build();
 
-            // The JDK request timeout does not cover a stalled response body.
-            var pending = client.sendAsync(request, HttpResponse.BodyHandlers.discarding());
-            HttpResponse<Void> response;
-            try {
-                response = pending.get(timeout.toMillis(), TimeUnit.MILLISECONDS);
-            } finally {
-                // Cancel the underlying exchange on timeout or worker shutdown.
-                if (!pending.isDone()) {
-                    pending.cancel(true);
-                }
-            }
-            int status = response.statusCode();
+            int status = responseStatus(request);
             if (status < HTTP_SUCCESS_MIN || status > HTTP_SUCCESS_MAX) {
                 failed.increment();
                 warn("receiver HTTP " + status);
@@ -136,6 +127,18 @@ final class Delivery implements AutoCloseable {
         } catch (Exception failure) {
             failed.increment();
             warn(failure.getClass().getSimpleName());
+        }
+    }
+
+    /** Waits for the complete response and cancels the exchange if the body stalls or the worker stops. */
+    private int responseStatus(HttpRequest request) throws InterruptedException, ExecutionException, TimeoutException {
+        // The JDK request timeout does not cover a stalled response body.
+        var pending = client.sendAsync(request, HttpResponse.BodyHandlers.discarding());
+        try {
+            return pending.get(timeout.toMillis(), TimeUnit.MILLISECONDS).statusCode();
+        } catch (InterruptedException | TimeoutException interruptedOrTimedOut) {
+            pending.cancel(true);
+            throw interruptedOrTimedOut;
         }
     }
 

@@ -94,7 +94,18 @@ class KeycloakSnitchFactoryTest {
     }
 
     @Test
+    void acceptsMixedCaseWebhookScheme() {
+        KeycloakSnitchFactory factory = new KeycloakSnitchFactory();
+        try {
+            factory.init(scope(Map.of("webhook-url", "Https://warden.example.com/events", "webhook-secret", "secret")));
+        } finally {
+            factory.close();
+        }
+    }
+
+    @Test
     void rejectsMissingOrInvalidWebhookConfiguration() {
+        assertInvalid(Map.of("webhook-url", "//warden.example.com/events", "webhook-secret", "secret"), "webhook-url");
         assertInvalid(Map.of("webhook-secret", "test-secret"), "webhook-url");
         assertInvalid(Map.of("webhook-url", "https://warden.example.com/events"), "webhook-secret");
         assertInvalid(Map.of(

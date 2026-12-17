@@ -104,6 +104,12 @@ class KeycloakSnitchFactoryTest {
     }
 
     @Test
+    void rejectsUnusableWebhookPorts() {
+        assertInvalid(Map.of("webhook-url", "https://warden.example.com:0/events", "webhook-secret", "secret"), "webhook-url");
+        assertInvalid(Map.of("webhook-url", "https://warden.example.com:65536/events", "webhook-secret", "secret"), "webhook-url");
+    }
+
+    @Test
     void rejectsMissingOrInvalidWebhookConfiguration() {
         assertInvalid(Map.of("webhook-url", "//warden.example.com/events", "webhook-secret", "secret"), "webhook-url");
         assertInvalid(Map.of("webhook-secret", "test-secret"), "webhook-url");

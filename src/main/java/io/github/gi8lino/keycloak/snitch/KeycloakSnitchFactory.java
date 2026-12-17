@@ -66,7 +66,7 @@ public final class KeycloakSnitchFactory implements EventListenerProviderFactory
         }
 
         if (!isWebhookEndpoint(endpoint)) {
-            throw new IllegalArgumentException("Configure an HTTP(S) " + CONFIG_WEBHOOK_URL + " without credentials or fragment");
+            throw new IllegalArgumentException("Configure an HTTP(S) " + CONFIG_WEBHOOK_URL + " with a valid port and without credentials or fragment");
         }
         if (secret == null || secret.isBlank()) {
             throw new IllegalArgumentException("Configure " + CONFIG_WEBHOOK_SECRET);
@@ -122,7 +122,9 @@ public final class KeycloakSnitchFactory implements EventListenerProviderFactory
 
     /** Accepts absolute HTTP(S) destinations without embedded credentials or fragments. */
     private static boolean isWebhookEndpoint(URI endpoint) {
+        int port = endpoint.getPort();
         return endpoint.getHost() != null
+                && (port == -1 || (port > 0 && port <= 65535))
                 && endpoint.getUserInfo() == null
                 && endpoint.getFragment() == null
                 && ("http".equalsIgnoreCase(endpoint.getScheme()) || "https".equalsIgnoreCase(endpoint.getScheme()));

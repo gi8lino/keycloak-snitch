@@ -1,5 +1,6 @@
 package io.github.gi8lino.keycloak.snitch;
 
+import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -102,18 +103,7 @@ final class Delivery implements AutoCloseable {
     /** Attempts one signed POST on the worker and reports failures without retrying. */
     private void send(Payload event) {
         try {
-            byte[] body = JsonSerialization.writeValueAsBytes(event);
-            String timestamp = Long.toString(Instant.now().getEpochSecond());
-
-            HttpRequest request = HttpRequest.newBuilder(endpoint)
-                    .timeout(timeout)
-                    .header("Content-Type", "application/json")
-                    .header(HEADER_TIMESTAMP, timestamp)
-                    .header(HEADER_SIGNATURE, signature(key, timestamp, body))
-                    .POST(HttpRequest.BodyPublishers.ofByteArray(body))
-                    .build();
-
-            int status = responseStatus(request);
+            int status = responseStatus(signedRequest(event));
             if (status < HTTP_SUCCESS_MIN || status > HTTP_SUCCESS_MAX) {
                 failed.increment();
                 warn("receiver HTTP " + status);
@@ -128,6 +118,20 @@ final class Delivery implements AutoCloseable {
             failed.increment();
             warn(failure.getClass().getSimpleName());
         }
+    }
+
+    /** Signs the exact serialized bytes submitted to the receiver. */
+    private HttpRequest signedRequest(Payload event) throws IOException, GeneralSecurityException {
+        byte[] body = JsonSerialization.writeValueAsBytes(event);
+        String timestamp = Long.toString(Instant.now().getEpochSecond());
+
+        return HttpRequest.newBuilder(endpoint)
+                .timeout(timeout)
+                .header("Content-Type", "application/json")
+                .header(HEADER_TIMESTAMP, timestamp)
+                .header(HEADER_SIGNATURE, signature(key, timestamp, body))
+                .POST(HttpRequest.BodyPublishers.ofByteArray(body))
+                .build();
     }
 
     /** Waits for the complete response and cancels the exchange if the body stalls or the worker stops. */

@@ -1,10 +1,8 @@
 # Keycloak Snitch: local end-to-end stack
 
-This **development-only** Docker Compose project tests real Keycloak logins, the Snitch event listener, signature validation by [Hookglass](https://github.com/gi8lino/hookglass), refresh filtering, and an outage of the webhook receiver.
+The Docker Compose test signs in to Keycloak, checks which events Snitch forwards, and verifies that logins still work while the webhook receiver is offline. [Hookglass](https://github.com/gi8lino/hookglass) validates each signature.
 
-The stack builds Snitch using the repository's Keycloak `Dockerfile`, but imports its **own realm fixture** from [`realm/keycloak-snitch-e2e.json`](realm/keycloak-snitch-e2e.json). The E2E fixture is self-contained. Hookglass replaces the custom Go receiver, so no additional receiver source or Dockerfile is needed.
-
-## Start
+The stack imports [a test realm](realm/keycloak-snitch-e2e.json). Use its credentials only for local development.
 
 From the **Snitch repository root**:
 
@@ -16,7 +14,7 @@ make e2e-down     # Stop and remove the E2E containers
 make e2e-reset    # Stop and remove the E2E containers and volumes
 ```
 
-The test requires Docker Compose, `curl`, and standard POSIX shell tools; it does not require Python or `jq`. After a successful test, the stack remains running with Hookglass restarted. `make e2e-up` prints the account URL of the imported `keycloak-snitch-e2e` realm.
+You need Docker Compose, `curl`, and standard POSIX shell tools. After a successful test, the stack remains running with Hookglass restarted. `make e2e-up` prints the account URL of the imported `keycloak-snitch-e2e` realm.
 
 ## Endpoints and test users
 

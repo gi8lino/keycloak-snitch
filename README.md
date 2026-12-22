@@ -4,7 +4,7 @@
   <img src="assets/snitch.svg" alt="Keycloak Snitch" width="240" />
 </p>
 
-Keycloak Snitch sends Keycloak user and administrative events to an HTTP webhook. It runs as a Keycloak event listener and works with receivers such as [Keycloak Warden](https://github.com/gi8lino/keycloak-warden).
+Snitch is a Keycloak event listener. It forwards failed logins to an HTTP webhook such as [Keycloak Warden](https://github.com/gi8lino/keycloak-warden) by default. You can select other user events and enable administrative events separately.
 
 ```mermaid
 flowchart TD
@@ -119,7 +119,7 @@ Snitch sends one JSON object per HTTP POST (`Content-Type: application/json`).
 }
 ```
 
-The envelope includes the five common metadata fields and exactly one event object. For `kind: "user"`, `user` contains the native event type and identity fields. Unknown identity fields and `error` may be `null`. The event ID supports deduplication. Configure Keycloak trusted proxies correctly so the reported client IP is reliable.
+Each request contains five metadata fields and one event object. For `kind: "user"`, `user` contains the native event type and identity fields. Unknown identity fields and `error` may be `null`. Use the event ID to discard duplicates. Configure Keycloak trusted proxies correctly so the reported client IP is reliable.
 
 ### Administrative event
 
@@ -173,7 +173,7 @@ Snitch queues events after their Keycloak transaction commits and sends them asy
 
 ## Kubernetes
 
-The recommended approach is to bake the JAR into a Keycloak image matching your Keycloak version, before the optimized build.
+Copy the Snitch JAR into your Keycloak image before running the optimized build. Match the Snitch build to your Keycloak version.
 
 Alternatively, mount the JAR from a PVC into `/opt/keycloak/providers/` using a single-file `subPath` mount. Put the file at `providers/keycloak-snitch-<version>.jar` on the PVC, then mount it at the same path under `/opt/keycloak/providers/`. The file must be readable by Keycloak, and optimized images must be built with the provider installed.
 

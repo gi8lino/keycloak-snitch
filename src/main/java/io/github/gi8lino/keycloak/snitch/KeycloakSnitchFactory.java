@@ -39,6 +39,8 @@ public final class KeycloakSnitchFactory implements EventListenerProviderFactory
     /** Default number of events waiting for the shared delivery worker. */
     private static final int DEFAULT_QUEUE_SIZE = 256;
 
+    private static final int MAX_PORT = 65_535;
+
     /** Factory-owned resources shared by all session listeners. */
     private Delivery delivery;
     /** Configured native user-event types selected for forwarding. */
@@ -124,7 +126,7 @@ public final class KeycloakSnitchFactory implements EventListenerProviderFactory
     private static boolean isWebhookEndpoint(URI endpoint) {
         int port = endpoint.getPort();
         return endpoint.getHost() != null
-                && (port == -1 || (port > 0 && port <= 65535))
+                && (port == -1 || (port > 0 && port <= MAX_PORT))
                 && endpoint.getUserInfo() == null
                 && endpoint.getFragment() == null
                 && ("http".equalsIgnoreCase(endpoint.getScheme()) || "https".equalsIgnoreCase(endpoint.getScheme()));

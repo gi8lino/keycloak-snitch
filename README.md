@@ -4,7 +4,7 @@
   <img src="assets/snitch.svg" alt="Keycloak Snitch" width="240" />
 </p>
 
-Snitch is a Keycloak event listener. It forwards failed logins to an HTTP webhook such as [Keycloak Warden](https://github.com/gi8lino/keycloak-warden) by default. You can select other user events and enable administrative events separately.
+Snitch forwards Keycloak events to an HTTP webhook such as [Keycloak Warden](https://github.com/gi8lino/keycloak-warden). By default, it sends only failed logins (`LOGIN_ERROR`). Use `EVENT_TYPES` to choose user events and `ADMIN_EVENTS` to enable administrative events.
 
 ```mermaid
 flowchart TD
@@ -28,7 +28,7 @@ flowchart TD
 
 ## Try it locally
 
-Use the **E2E Docker Compose stack** to start Keycloak with Snitch and [Hookglass](https://github.com/gi8lino/hookglass), which validates HMAC-signed webhooks before logging them:
+The Docker Compose demo runs Keycloak with Snitch and [Hookglass](https://github.com/gi8lino/hookglass). Hookglass verifies each webhook’s HMAC signature before logging the request.
 
 ```sh
 make e2e-up       # Build and start Keycloak and Hookglass; print the realm URL
@@ -37,16 +37,16 @@ make e2e-test     # Reset and verify real logins, token refresh, admin events, a
 make e2e-down     # Stop the stack
 ```
 
-Open the [E2E demo account](http://127.0.0.1:18083/realms/keycloak-snitch-e2e/account/) (or the account URL printed by `make e2e-up`) and sign in as `demo`:
+Open the [E2E demo account](http://127.0.0.1:18083/realms/keycloak-snitch-e2e/account/) (or the account URL printed by `make e2e-up`) and try signing in as `demo` twice.
 
-- A wrong password produces `LOGIN_ERROR`.
-- Password `dev-password` produces `LOGIN`.
+- Enter a wrong password to trigger `LOGIN_ERROR`.
+- Enter `dev-password` to trigger `LOGIN`.
 
 The test realm, the `smoke` OAuth client, and the `snitch` listener are defined in [`test/e2e/realm/keycloak-snitch-e2e.json`](test/e2e/realm/keycloak-snitch-e2e.json).
 
 The Keycloak admin console is at [http://127.0.0.1:18083/admin/master/console/](http://127.0.0.1:18083/admin/master/console/) with `dev-admin` / `dev-admin-password`. Override the host port with `make e2e-up E2E_KC_PORT=18183`.
 
-See the [E2E guide](test/e2e/README.md) for the full workflow. These are **development-only** credentials and HTTP endpoints; do not use them in production.
+Use these credentials and HTTP endpoints only for local testing. The [E2E guide](test/e2e/README.md) explains what the tests verify.
 
 ## Install
 
@@ -55,7 +55,7 @@ See the [E2E guide](test/e2e/README.md) for the full workflow. These are **devel
 3. For an optimized installation, run `bin/kc.sh build` with the JAR in place before starting Keycloak.
 4. In each realm, go to **Realm settings → Events → Event listeners**, add `snitch`, and save.
 
-Use a Snitch build compatible with your Keycloak version. The event listener SPI is internal to Keycloak and may change between releases. Administrative forwarding is opt-in.
+Use a Snitch build compatible with your Keycloak version. The event listener SPI is internal to Keycloak and may change between releases.
 
 ## Keycloak event settings
 
@@ -77,7 +77,7 @@ KC_SPI_EVENTS_LISTENER__SNITCH__WEBHOOK_SECRET=replace-with-a-strong-shared-secr
 KC_SPI_EVENTS_LISTENER__SNITCH__EVENT_TYPES=LOGIN_ERROR
 ```
 
-The webhook URL and shared secret are required. Configure the same secret on the receiver. HTTPS is recommended for production; redirects are not followed.
+Snitch requires a webhook URL and a secret that matches the receiver’s secret. Use HTTPS in production. Snitch does not follow redirects.
 
 Optional settings (defaults in parentheses):
 

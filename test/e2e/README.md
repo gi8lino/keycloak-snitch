@@ -29,7 +29,7 @@ Automated direct-grant client: `smoke`.
 
 For manual logins, open the [demo account console](http://127.0.0.1:18083/realms/keycloak-snitch-e2e/account/). The `snitch` event listener is enabled only in the `keycloak-snitch-e2e` realm, not in the `master` admin realm. For administration, use the [admin console](http://127.0.0.1:18083/admin/master/console/).
 
-The Keycloak port defaults to **18083**, different from Warden's E2E port **18080**. Hookglass uses **18091** on the host, so it can run alongside Warden's Hookglass receiver on **18090**. Both published ports bind only to `127.0.0.1`. Override ports or the Compose project name as needed:
+Docker Compose binds Keycloak and Hookglass to `127.0.0.1` on ports `18083` and `18091`. Warden uses `18080` and `18090`, so you can run both test stacks together. To change the ports or Compose project name, run
 
 ```sh
 E2E_RECEIVER_PORT=18191 make e2e-test E2E_KC_PORT=18183 E2E_PROJECT=my-snitch-e2e
@@ -55,9 +55,7 @@ docker compose -p keycloak-snitch-e2e -f test/e2e/compose.yaml logs -f receiver
 2. A real invalid password grant returns `invalid_grant` and produces `LOGIN_ERROR`.
 3. A successful password grant returns access and refresh tokens and produces `LOGIN`.
 4. Refreshing the token succeeds without forwarding `REFRESH_TOKEN`.
-5. A second successful login provides a FIFO marker. Hookglass records exactly
-   `LOGIN_ERROR`, `LOGIN`, `LOGIN`, each with a distinct ID, the `smoke` client ID,
-   and a nonempty IP address **after successful HMAC verification**.
+5. A second successful login marks the end of the queue. After verifying each HMAC, Hookglass records exactly three events in order (`LOGIN_ERROR`, `LOGIN`, `LOGIN`). Each has a distinct ID, the `smoke` client ID and a nonempty IP address.
 6. Stopping Hookglass does not prevent a real login, and Keycloak logs that Snitch
    dropped the undeliverable event.
 7. Hookglass is restarted for further inspection.

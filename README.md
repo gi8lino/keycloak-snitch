@@ -8,22 +8,16 @@ Snitch forwards Keycloak events to an HTTP webhook such as [Keycloak Warden](htt
 
 ```mermaid
 flowchart TD
-    subgraph K["Keycloak"]
-        E["Authentication event"]
-        S["Snitch event listener"]
-        F{"Event type enabled?"}
-        Q["Asynchronous delivery queue"]
-
-        E --> S
-        S --> F
-        F -->|Yes, after commit| Q
-        F -->|No| I["Ignore event"]
-    end
-
-    Q -->|HMAC-signed HTTP POST| R["Webhook receiver"]
-    R -->|2xx| A["Acknowledged"]
-    R -.->|Non-2xx| D["Log warning / drop event"]
-    Q -.->|Connection error / timeout| D
+    U[User event] -->|Type listed in EVENT_TYPES| S[Capture event metadata]
+    A[Admin event] -->|ADMIN_EVENTS enabled| S
+    S --> C{Transaction committed?}
+    C -->|No| R[Discard snapshot]
+    C -->|Yes| Q{Queue accepts event?}
+    Q -->|Full or stopped| D[Count drop and warn]
+    Q -->|Yes| W[Delivery worker]
+    W -->|Signed HTTP POST| H{Result}
+    H -->|2xx| OK[Count delivery]
+    H -->|Other status, timeout or connection error| F[Count failure and warn]
 ```
 
 ## Try it locally
@@ -59,17 +53,13 @@ Use a Snitch build compatible with your Keycloak version. The event listener SPI
 
 ## Keycloak event settings
 
-Keycloak distinguishes between event listeners and event storage under **Realm settings → Events**:
+Add `snitch` to **Realm settings → Events → Event listeners** in each realm you want to monitor. Keycloak’s **Save events** and **Saved types** settings control database storage. Snitch works with event storage disabled.
 
-- **Event listeners** — Add `snitch` to enable forwarding for a realm.
-- **Save events / Saved types** — Control which events Keycloak stores in its database. These settings do not filter events delivered to Snitch.
-- **Snitch `EVENT_TYPES`** — Controls which received events Snitch forwards to the webhook. This SPI setting applies to all realms using Snitch.
-
-**Event storage does not need to be enabled for Snitch to work.** Register the listener in the desired realms and configure the event types globally.
+The provider settings apply to every realm that uses Snitch. `EVENT_TYPES` selects user events. `ADMIN_EVENTS` controls administrative events separately.
 
 ## Configuration
 
-Set the following environment variables **on Keycloak**:
+Set these variables on each Keycloak node.
 
 ```dotenv
 KC_SPI_EVENTS_LISTENER__SNITCH__WEBHOOK_URL=https://warden.example.com/events
@@ -167,9 +157,11 @@ Compare the decoded digest in constant time, reject old timestamps, and deduplic
 
 ## Delivery behavior
 
-Snitch queues events after their Keycloak transaction commits and sends them asynchronously, so webhook latency does not block logins. Rolled-back events are discarded.
+Keycloak waits for the transaction to commit before Snitch queues an event. The delivery worker makes one HTTP request per queued event. A slow receiver does not hold up the login.
 
-**Delivery is best effort:** there is no persistent queue or retry. A full queue, timeout, or receiver error can lose an event. On shutdown, Snitch waits up to three seconds for queued deliveries to finish, then interrupts any remaining work. Events may still be lost. Monitor Keycloak warnings and size the queue for your load. Warnings and shutdown summaries include per-instance accepted, delivered, failed and dropped counters. These are log diagnostics, not Prometheus collectors.
+The queue lives in memory. Snitch drops new events when the queue fills and does not retry failed requests. On shutdown, the worker has up to three seconds to finish before Snitch interrupts it and discards pending work.
+
+Check Keycloak warnings and shutdown summaries for the accepted, delivered, failed and dropped counts on each node.
 
 ## Kubernetes
 
